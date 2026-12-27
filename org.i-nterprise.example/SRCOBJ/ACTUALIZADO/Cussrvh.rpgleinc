@@ -1,0 +1,41 @@
+**free
+
+// Códigos de retorno estandarizados del servicio
+dcl-c CUS_OK             0;
+dcl-c CUS_ERR_DUPLICADO -1;
+dcl-c CUS_ERR_VENDEDOR  -2;
+dcl-c CUS_ERR_NO_EXISTE -3;
+dcl-c CUS_ERR_SQL       -9;
+
+// Plantilla de estructura de datos para un Cliente (11 columnas de CUSMSTF)
+dcl-ds t_cliente qualified template;
+  custno int(10);
+  recsts char(2);
+  cusnme char(30);
+  adrln1 char(30);
+  adrln2 char(30);
+  adrln3 char(30);
+  pstcde char(5);
+  strdte date(*iso);
+  phonen char(15);
+  repcde int(5);
+  userid char(10);
+end-ds;
+
+// Prototipos de las operaciones CRUD exportadas por CUSSRV
+dcl-pr cusAgregar int(10);
+  cli likeds(t_cliente) const;
+end-pr;
+
+dcl-pr cusActualizar int(10);
+  cli likeds(t_cliente) const;
+end-pr;
+
+dcl-pr cusEliminar int(10);
+  pCustno int(10) const;
+end-pr;
+
+dcl-pr cusObtener int(10);
+  pCustno int(10) const;
+  cli     likeds(t_cliente);
+end-pr;

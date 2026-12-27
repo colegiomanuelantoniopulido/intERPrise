@@ -18,6 +18,7 @@
 --
 --                         http://www.adsero-optima.com/
 -- =======================================================================================
+SET CURRENT SCHEMA JOSEGARCI1;
 CREATE TABLE CUSMSTF (
 "Customer_Number"  FOR CUSTNO INTEGER  NOT NULL DEFAULT 0 ,
 "Record_Status"    FOR RECSTS CHAR(2)  NOT NULL DEFAULT '' ,

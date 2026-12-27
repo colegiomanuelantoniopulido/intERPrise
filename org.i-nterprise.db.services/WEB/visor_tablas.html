@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>CRUD Clientes & Diccionario Db2 - intERPrise (JOSEGARCI1)</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; margin: 20px; color: #1e293b; }
+    .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    h2 { margin-top: 0; color: #0f4c81; font-size: 18px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 13px; box-sizing: border-box; }
+    input:disabled { background: #e2e8f0; font-weight: bold; color: #0f4c81; }
+    .actions-bar { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    button { padding: 9px 14px; border-radius: 5px; font-size: 13px; border: none; cursor: pointer; font-weight: 600; }
+    .btn-primary { background: #0f4c81; color: #fff; }
+    .btn-success { background: #15803d; color: #fff; }
+    .btn-warning { background: #d97706; color: #fff; }
+    .btn-danger  { background: #dc2626; color: #fff; }
+    .btn-neutral { background: #64748b; color: #fff; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; white-space: nowrap; }
+    th { background: #0f4c81; color: #fff; }
+    tr:nth-child(even) { background: #f8fafc; }
+    .badge { background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-family: Consolas, monospace; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. FORMULARIO CRUD DE CLIENTES (CUSMSTF) -->
+  <div class="card">
+    <h2 id="titulo-form">Gestion de Clientes (JOSEGARCI1.CUSMSTF - Modo: Nuevo Registro)</h2>
+    <div class="form-grid">
+      <div>
+        <label>Nro. Cliente (CUSTNO) *</label>
+        <input type="number" id="f-custno" placeholder="Ej: 1002">
+      </div>
+      <div>
+        <label>Estado (RECSTS)</label>
+        <select id="f-recsts">
+          <option value="AC">AC - Activo</option>
+          <option value="IN">IN - Inactivo</option>
+        </select>
+      </div>
+      <div>
+        <label>Nombre / Razon Social (CUSNME) *</label>
+        <input type="text" id="f-cusnme" maxlength="30" placeholder="Ej: DISTRIBUIDORA CENTRO C.A.">
+      </div>
+      <div>
+        <label>Direccion Linea 1 (ADRLN1)</label>
+        <input type="text" id="f-adrln1" maxlength="30" placeholder="Av. / Calle">
+      </div>
+      <div>
+        <label>Direccion Linea 2 (ADRLN2)</label>
+        <input type="text" id="f-adrln2" maxlength="30" placeholder="Edificio / Local">
+      </div>
+      <div>
+        <label>Ciudad / Linea 3 (ADRLN3)</label>
+        <input type="text" id="f-adrln3" maxlength="30" placeholder="Ej: MARACAY">
+      </div>
+      <div>
+        <label>Codigo Postal (PSTCDE)</label>
+        <input type="text" id="f-pstcde" maxlength="5" placeholder="Ej: 2101">
+      </div>
+      <div>
+        <label>Fecha Inicio (STRDTE)</label>
+        <input type="date" id="f-strdte">
+      </div>
+      <div>
+        <label>Telefono (PHONEN)</label>
+        <input type="text" id="f-phonen" maxlength="15" placeholder="0412-1234567">
+      </div>
+      <div>
+        <label>Vendedor Asignado (REPCDE) *</label>
+        <select id="f-repcde"></select>
+      </div>
+      <div>
+        <label>Usuario (USERID)</label>
+        <input type="text" id="f-userid" maxlength="10" value="JOSEGARCI">
+      </div>
+    </div>
+
+    <div class="actions-bar">
+      <button class="btn-success" id="btn-guardar" onclick="guardarCliente()">Agregar Cliente (POST)</button>
+      <button class="btn-warning" id="btn-actualizar" onclick="actualizarCliente()" style="display:none;">Guardar Cambios (PUT)</button>
+      <button class="btn-neutral" onclick="limpiarFormulario()">Limpiar / Nuevo</button>
+    </div>
+  </div>
+
+  <!-- 2. REGISTROS ALMACENADOS EN LA TABLA -->
+  <div class="card">
+    <div class="toolbar" style="justify-content: space-between;">
+      <h2 id="titulo-datos" style="border:none; margin:0;">Registros en JOSEGARCI1.CUSMSTF</h2>
+      <div class="toolbar">
+        <label for="tabla" style="margin:0;">Ver Tabla:</label>
+        <select id="tabla" onchange="cargarTodo()" style="width:auto;">
+          <option value="CUSMSTF">CUSMSTF - Maestro de Clientes</option>
+          <option value="REPMSTF">REPMSTF - Maestro de Vendedores</option>
+        </select>
+        <button class="btn-primary" onclick="cargarTodo()">Refrescar</button>
+      </div>
+    </div>
+    <div style="overflow-x: auto;">
+      <table id="tabla-datos">
+        <thead id="head-datos"></thead>
+        <tbody id="body-datos"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 3. DICCIONARIO DE DATOS DB2 -->
+  <div class="card">
+    <h2 id="titulo-estructura">Diccionario de Campos Db2 (QSYS2.SYSCOLUMNS)</h2>
+    <div style="overflow-x: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Campo RPG</th>
+            <th>Nombre SQL Largo</th>
+            <th>Tipo</th>
+            <th>Longitud</th>
+            <th>Decimales</th>
+            <th>Descripcion</th>
+          </tr>
+        </thead>
+        <tbody id="body-estructura"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:8089/api';
+    let registrosActuales = [];
+
+    document.getElementById('f-strdte').value = new Date().toISOString().slice(0, 10);
+
+    async function cargarVendedores() {
+      const res = await fetch(`${API}/vendedores`);
+      const reps = await res.json();
+      const sel = document.getElementById('f-repcde');
+      sel.innerHTML = reps.map(r => `<option value="${r.REPCDE}">${r.REPCDE} - ${String(r.REPNME).trim()}</option>`).join('');
+    }
+
+    function obtenerDatosFormulario() {
+      return {
+        CUSTNO: document.getElementById('f-custno').value,
+        RECSTS: document.getElementById('f-recsts').value,
+        CUSNME: document.getElementById('f-cusnme').value,
+        ADRLN1: document.getElementById('f-adrln1').value,
+        ADRLN2: document.getElementById('f-adrln2').value,
+        ADRLN3: document.getElementById('f-adrln3').value,
+        PSTCDE: document.getElementById('f-pstcde').value,
+        STRDTE: document.getElementById('f-strdte').value,
+        PHONEN: document.getElementById('f-phonen').value,
+        REPCDE: document.getElementById('f-repcde').value,
+        USERID: document.getElementById('f-userid').value
+      };
+    }
+
+    async function guardarCliente() {
+      const payload = obtenerDatosFormulario();
+      const res = await fetch(`${API}/clientes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!res.ok) return alert('Error: ' + json.error);
+      alert(json.mensaje);
+      limpiarFormulario();
+      cargarTodo();
+    }
+
+    async function actualizarCliente() {
+      const payload = obtenerDatosFormulario();
+      const res = await fetch(`${API}/clientes`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!res.ok) return alert('Error: ' + json.error);
+      alert(json.mensaje);
+      limpiarFormulario();
+      cargarTodo();
+    }
+
+    async function eliminarCliente(custno) {
+      if (!confirm(`Seguro que deseas eliminar el cliente #${custno} de JOSEGARCI1.CUSMSTF?`)) return;
+      const res = await fetch(`${API}/clientes?custno=${custno}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (!res.ok) return alert('Error: ' + json.error);
+      alert(json.mensaje);
+      cargarTodo();
+    }
+
+    function editarCliente(idx) {
+      const c = registrosActuales[idx];
+      document.getElementById('f-custno').value = c.CUSTNO;
+      document.getElementById('f-custno').disabled = true;
+      document.getElementById('f-recsts').value = String(c.RECSTS).trim();
+      document.getElementById('f-cusnme').value = String(c.CUSNME).trim();
+      document.getElementById('f-adrln1').value = String(c.ADRLN1).trim();
+      document.getElementById('f-adrln2').value = String(c.ADRLN2).trim();
+      document.getElementById('f-adrln3').value = String(c.ADRLN3).trim();
+      document.getElementById('f-pstcde').value = String(c.PSTCDE).trim();
+      document.getElementById('f-strdte').value = String(c.STRDTE).trim().slice(0, 10);
+      document.getElementById('f-phonen').value = String(c.PHONEN).trim();
+      document.getElementById('f-repcde').value = c.REPCDE;
+      document.getElementById('f-userid').value = String(c.USERID).trim();
+
+      document.getElementById('titulo-form').textContent = `Editando Cliente #${c.CUSTNO} (Modo: Actualizacion)`;
+      document.getElementById('btn-guardar').style.display = 'none';
+      document.getElementById('btn-actualizar').style.display = 'inline-block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function limpiarFormulario() {
+      document.getElementById('f-custno').value = '';
+      document.getElementById('f-custno').disabled = false;
+      document.getElementById('f-recsts').value = 'AC';
+      document.getElementById('f-cusnme').value = '';
+      document.getElementById('f-adrln1').value = '';
+      document.getElementById('f-adrln2').value = '';
+      document.getElementById('f-adrln3').value = '';
+      document.getElementById('f-pstcde').value = '';
+      document.getElementById('f-strdte').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('f-phonen').value = '';
+      document.getElementById('f-userid').value = 'JOSEGARCI';
+
+      document.getElementById('titulo-form').textContent = 'Gestion de Clientes (JOSEGARCI1.CUSMSTF - Modo: Nuevo Registro)';
+      document.getElementById('btn-guardar').style.display = 'inline-block';
+      document.getElementById('btn-actualizar').style.display = 'none';
+    }
+
+    async function cargarTodo() {
+      const tabla = document.getElementById('tabla').value;
+      document.getElementById('titulo-estructura').textContent = `Diccionario de Campos: JOSEGARCI1.${tabla}`;
+      document.getElementById('titulo-datos').textContent = `Registros en JOSEGARCI1.${tabla}`;
+
+      const resEst = await fetch(`${API}/estructura?tabla=${tabla}`);
+      const cols = await resEst.json();
+      document.getElementById('body-estructura').innerHTML = cols.map(c => `
+        <tr>
+          <td>${c.POS}</td>
+          <td><span class="badge">${c.CAMPO_RPG}</span></td>
+          <td>${c.NOMBRE_SQL}</td>
+          <td>${c.TIPO}</td>
+          <td>${c.LONGITUD}</td>
+          <td>${c.DECIMALES}</td>
+          <td>${c.DESCRIPCION}</td>
+        </tr>
+      `).join('');
+
+      const resDat = await fetch(`${API}/datos?tabla=${tabla}`);
+      registrosActuales = await resDat.json();
+
+      if (registrosActuales.length === 0) {
+        document.getElementById('head-datos').innerHTML = '';
+        document.getElementById('body-datos').innerHTML = '<tr><td>No hay registros en esta tabla.</td></tr>';
+        return;
+      }
+
+      const headers = Object.keys(registrosActuales[0]);
+      const colAcciones = tabla === 'CUSMSTF' ? '<th>Acciones</th>' : '';
+      document.getElementById('head-datos').innerHTML = `<tr>${colAcciones}${headers.map(h => `<th>${h}</th>`).join('')}</tr>`;
+
+      document.getElementById('body-datos').innerHTML = registrosActuales.map((r, idx) => {
+        const celdasAcciones = tabla === 'CUSMSTF'
+          ? `<td>
+               <button class="btn-warning btn-sm" onclick="editarCliente(${idx})">Editar</button>
+               <button class="btn-danger btn-sm" onclick="eliminarCliente(${r.CUSTNO})">Eliminar</button>
+             </td>`
+          : '';
+        return `<tr>${celdasAcciones}${headers.map(h => `<td>${r[h]}</td>`).join('')}</tr>`;
+      }).join('');
+    }
+
+    setTimeout(async () => {
+      await cargarVendedores();
+      await cargarTodo();
+    }, 1000);
+  </script>
+</body>
+</html>

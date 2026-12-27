@@ -18,6 +18,7 @@
 --
 --                         http://www.adsero-optima.com/
 -- =======================================================================================
+SET CURRENT SCHEMA JOSEGARCI1;
 CREATE TABLE REPMSTF (
                       REPCDE SMALLINT NOT NULL DEFAULT 0 ,
                       RECSTS CHAR(2) NOT NULL DEFAULT ' ' ,
