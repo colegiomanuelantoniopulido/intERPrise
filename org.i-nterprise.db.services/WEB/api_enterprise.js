@@ -1,6 +1,7 @@
 const http = require('http');
 const db = require('idb-connector');
 const { Connection, ProgramCall, CommandCall, xmlToJson } = require('itoolkit');
+const { generarToken, verificarToken, validarPerfilIBMi } = require('./auth');
 
 const PORT = 8089;
 const LIB = 'JOSEGARCI1';
@@ -108,9 +109,9 @@ function leerBody(req) {
 }
 
 const server = http.createServer(async (req, res) => {
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -119,6 +120,27 @@ const server = http.createServer(async (req, res) => {
 
   const urlObj = new URL(req.url, `http://localhost:${PORT}`);
   const tabla = (urlObj.searchParams.get('tabla') || 'CUSMSTF').toUpperCase().replace(/[^A-Z0-9_]/g, '');
+
+  // RUTA PÚBLICA: POST /api/login -> Autentica contra IBM i (QSYGETPH) y entrega JWT
+  if (req.method === 'POST' && urlObj.pathname === '/api/login') {
+    try {
+      const { usuario, password } = await leerBody(req);
+      const perfil = await validarPerfilIBMi(usuario, password);
+      const token = generarToken(perfil.usuario);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: true, usuario: perfil.usuario, token }));
+    } catch (e) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ error: e.message }));
+    }
+  }
+
+  // BARRERA DE SEGURIDAD (Middleware JWT) para todas las rutas /api/* restantes
+  const sesion = verificarToken(req.headers['authorization']);
+  if (!sesion) {
+    res.writeHead(401, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ error: 'Sesión no autorizada o expirada. Inicie sesión nuevamente.' }));
+  }
 
   // GET /api/estructura -> Diccionario de datos Db2
   if (req.method === 'GET' && urlObj.pathname === '/api/estructura') {

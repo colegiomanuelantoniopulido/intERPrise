@@ -86,6 +86,7 @@
       <button class="btn-success" id="btn-guardar" onclick="guardarCliente()">Agregar Cliente (POST)</button>
       <button class="btn-warning" id="btn-actualizar" onclick="actualizarCliente()" style="display:none;">Guardar Cambios (PUT)</button>
       <button class="btn-neutral" onclick="limpiarFormulario()">Limpiar / Nuevo</button>
+      <button onclick="cerrarSesion()">Cerrar Sesión</button>
     </div>
   </div>
 
@@ -133,6 +134,35 @@
 
   <script>
     const API = 'http://localhost:8089/api';
+
+    // 1. Verificar sesión al abrir la página
+    const jwtToken = sessionStorage.getItem('ibmi_jwt');
+    if (!jwtToken) {
+      window.location.href = 'login.html';
+    }
+
+    // 2. Adjuntar automáticamente el Token JWT a todas las llamadas fetch hacia la API
+    const fetchOriginal = window.fetch;
+    window.fetch = async (url, opciones = {}) => {
+    opciones.headers = {
+      ...(opciones.headers || {}),
+      'Authorization': `Bearer ${sessionStorage.getItem('ibmi_jwt')}`
+    };
+    const respuesta = await fetchOriginal(url, opciones);
+    if (respuesta.status === 401) {
+      sessionStorage.removeItem('ibmi_jwt');
+      window.location.href = 'login.html';
+    }
+    return respuesta;
+    };
+
+    // 3. Función para el botón Cerrar Sesión
+    function cerrarSesion() {
+      sessionStorage.removeItem('ibmi_jwt');
+      sessionStorage.removeItem('ibmi_user');
+      window.location.href = 'login.html';
+    }
+
     let registrosActuales = [];
 
     document.getElementById('f-strdte').value = new Date().toISOString().slice(0, 10);

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acceso IBM i — intERPrise API</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+    .card {
+      background: #1e293b;
+      padding: 2.2rem;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      width: 100%;
+      max-width: 380px;
+      border: 1px solid #334155;
+    }
+    h2 { margin-top: 0; color: #38bdf8; text-align: center; }
+    p.sub { font-size: 0.85rem; color: #94a3b8; text-align: center; margin-bottom: 1.5rem; }
+    label { display: block; font-size: 0.85rem; margin-bottom: 0.4rem; color: #cbd5e1; }
+    input {
+      width: 100%;
+      padding: 0.7rem;
+      margin-bottom: 1.1rem;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      box-sizing: border-box;
+      font-size: 1rem;
+    }
+    input#usuario { text-transform: uppercase; }
+    button {
+      width: 100%;
+      padding: 0.8rem;
+      background: #0284c7;
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: bold;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button:hover { background: #0369a1; }
+    #msg {
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      text-align: center;
+      color: #f87171;
+      min-height: 1.2rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>IBM i Security Login</h2>
+    <p class="sub">Autenticación nativa QSYGETPH + JWT</p>
+    <form id="formLogin">
+      <label for="usuario">Perfil IBM i (Usuario)</label>
+      <input type="text" id="usuario" placeholder="Ej: JOSEGARCI" maxlength="10" required />
+
+      <label for="password">Contraseña</label>
+      <input type="password" id="password" placeholder="••••••••" required />
+
+      <button type="submit" id="btnEntrar">Iniciar Sesión</button>
+    </form>
+    <div id="msg"></div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:8089';
+
+    // Si ya tiene token activo, ir directo al visor
+    if (sessionStorage.getItem('ibmi_jwt')) {
+      window.location.href = 'visor_tablas.html';
+    }
+
+    document.getElementById('formLogin').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('msg');
+      const btn = document.getElementById('btnEntrar');
+      msg.textContent = 'Validando perfil en IBM i...';
+      msg.style.color = '#38bdf8';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(`${API_URL}/api/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            usuario: document.getElementById('usuario').value.trim(),
+            password: document.getElementById('password').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Error de autenticación');
+
+        sessionStorage.setItem('ibmi_jwt', data.token);
+        sessionStorage.setItem('ibmi_user', data.usuario);
+        window.location.href = 'visor_tablas.html';
+      } catch (err) {
+        msg.style.color = '#f87171';
+        msg.textContent = err.message;
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
