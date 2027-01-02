@@ -44,7 +44,10 @@
       *====================================================
       /free // Iniciar un bloque de código libre
        //==================================================
-       Cmd('STRCMTCTL *CHG'); // Cambiar el control de mensajes para permitir la captura de mensajes de error
+       monitor;
+          Cmd('STRCMTCTL *CHG'); // Cambiar el control de mensajes para permitir la captura de mensajes de error
+       on-error;
+       endmon;
        Initialize(); // Inicializar el procedimiento
        //==================================================
        IDP = InpPtr; // Asignar el puntero de entrada a IDP

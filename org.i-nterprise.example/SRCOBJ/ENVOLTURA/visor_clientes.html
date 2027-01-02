@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Envoltura RPGLE (CUSMSTDRV) - intERPrise (JOSEGARCI1)</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; margin: 20px; color: #1e293b; }
+    .card { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    h2 { margin-top: 0; color: #0f4c81; font-size: 18px; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 12px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 13px; box-sizing: border-box; }
+    input:disabled { background: #e2e8f0; font-weight: bold; color: #0f4c81; }
+    .actions-bar { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    button { padding: 9px 14px; border-radius: 5px; font-size: 13px; border: none; cursor: pointer; font-weight: 600; }
+    .btn-primary { background: #0f4c81; color: #fff; }
+    .btn-success { background: #15803d; color: #fff; }
+    .btn-warning { background: #d97706; color: #fff; }
+    .btn-danger  { background: #dc2626; color: #fff; }
+    .btn-neutral { background: #64748b; color: #fff; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; white-space: nowrap; }
+    th { background: #0f4c81; color: #fff; }
+    tr:nth-child(even) { background: #f8fafc; }
+    pre { background: #0f172a; color: #38bdf8; padding: 14px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 0; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. CONSULTA DIRECTA POR CLAVE (ACTION: Dsp) -->
+  <div class="card">
+    <h2>Consultar Cliente via CUSMSTDRV (GET -> Action: "Dsp")</h2>
+    <div class="toolbar">
+      <label for="buscar-custno" style="margin:0;">Nro. Cliente (CUSTNO):</label>
+      <input type="number" id="buscar-custno" placeholder="Ej: 1001" style="width: 160px;">
+      <button class="btn-primary" onclick="consultarCliente()">Consultar en IBM i (Dsp)</button>
+    </div>
+  </div>
+
+  <!-- 2. FORMULARIO CRUD DE CLIENTES (CUSMSTF) -->
+  <div class="card">
+    <h2 id="titulo-form">Gestion de Clientes via Wrapping (JOSEGARCI1/CUSMSTDRV - Modo: Nuevo)</h2>
+    <div class="form-grid">
+      <div>
+        <label>Nro. Cliente (CUSTNO) *</label>
+        <input type="number" id="f-custno" placeholder="Ej: 1002">
+      </div>
+      <div>
+        <label>Estado (RECSTS)</label>
+        <select id="f-recsts">
+          <option value="AC">AC - Activo</option>
+          <option value="IN">IN - Inactivo</option>
+        </select>
+      </div>
+      <div>
+        <label>Nombre / Razon Social (CUSNME) *</label>
+        <input type="text" id="f-cusnme" maxlength="30" placeholder="Ej: DISTRIBUIDORA CENTRO C.A.">
+      </div>
+      <div>
+        <label>Direccion Linea 1 (ADRLN1)</label>
+        <input type="text" id="f-adrln1" maxlength="30" placeholder="Av. / Calle">
+      </div>
+      <div>
+        <label>Direccion Linea 2 (ADRLN2)</label>
+        <input type="text" id="f-adrln2" maxlength="30" placeholder="Edificio / Local">
+      </div>
+      <div>
+        <label>Ciudad / Linea 3 (ADRLN3)</label>
+        <input type="text" id="f-adrln3" maxlength="30" placeholder="Ej: MARACAY">
+      </div>
+      <div>
+        <label>Codigo Postal (PSTCDE)</label>
+        <input type="text" id="f-pstcde" maxlength="5" placeholder="Ej: 2101">
+      </div>
+      <div>
+        <label>Fecha Inicio (STRDTE)</label>
+        <input type="date" id="f-strdte">
+      </div>
+      <div>
+        <label>Telefono (PHONEN)</label>
+        <input type="text" id="f-phonen" maxlength="15" placeholder="0412-1234567">
+      </div>
+      <div>
+        <label>Codigo Vendedor (REPCDE) *</label>
+        <input type="number" id="f-repcde" value="1" placeholder="Ej: 1">
+      </div>
+      <div>
+        <label>Usuario (USERID)</label>
+        <input type="text" id="f-userid" maxlength="10" value="JOSEGARCI">
+      </div>
+    </div>
+
+    <div class="actions-bar">
+      <button class="btn-success" id="btn-guardar" onclick="guardarCliente()">Agregar Cliente (POST -> Add)</button>
+      <button class="btn-warning" id="btn-actualizar" onclick="actualizarCliente()" style="display:none;">Guardar Cambios (PUT -> Upd)</button>
+      <button class="btn-neutral" onclick="limpiarFormulario()">Limpiar / Nuevo</button>
+    </div>
+  </div>
+
+  <!-- 3. CLIENTES CONSULTADOS / GESTIONADOS EN ESTA SESION -->
+  <div class="card">
+    <h2>Clientes Consultados / Actualizados en Sesion (CUSMSTF)</h2>
+    <div style="overflow-x: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Acciones</th>
+            <th>CUSTNO</th>
+            <th>RECSTS</th>
+            <th>CUSNME</th>
+            <th>ADRLN1</th>
+            <th>ADRLN2</th>
+            <th>ADRLN3</th>
+            <th>PSTCDE</th>
+            <th>STRDTE</th>
+            <th>PHONEN</th>
+            <th>REPCDE</th>
+            <th>USERID</th>
+          </tr>
+        </thead>
+        <tbody id="body-datos">
+          <tr><td colspan="12">Consulta un cliente arriba (ej. 1001) o agrega uno nuevo para verlo aqui.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 4. INSPECTOR DE BUFER OUTPTR (JSON DEVUELTO POR CUSMSTDRV) -->
+  <div class="card">
+    <h2>Respuesta Cruda de OutPtr (CUSMSTDRV -> JSON)</h2>
+    <pre id="visor-json">Esperando invocacion a http://localhost:8090/api/envoltura/cliente ...</pre>
+  </div>
+
+  <script>
+    const API = 'http://localhost:8090/api/envoltura/cliente';
+    const CAMPOS = ['CUSTNO', 'RECSTS', 'CUSNME', 'ADRLN1', 'ADRLN2', 'ADRLN3', 'PSTCDE', 'STRDTE', 'PHONEN', 'REPCDE', 'USERID'];
+    let registrosSesion = [];
+
+    document.getElementById('f-strdte').value = new Date().toISOString().slice(0, 10);
+
+    function mostrarJson(obj) {
+      document.getElementById('visor-json').textContent = JSON.stringify(obj, null, 2);
+    }
+
+    // Convierte el arreglo Columns[] devuelto por CUSMSTDRV en objeto nombrado
+    function columnsAObjeto(cols) {
+      const obj = {};
+      CAMPOS.forEach((campo, i) => {
+        obj[campo] = cols[i] !== undefined ? String(cols[i]).trim() : '';
+      });
+      return obj;
+    }
+
+    function actualizarTablaSesion(clienteObj, eliminar = false) {
+      registrosSesion = registrosSesion.filter(c => String(c.CUSTNO) !== String(clienteObj.CUSTNO));
+      if (!eliminar) registrosSesion.unshift(clienteObj);
+
+      const tbody = document.getElementById('body-datos');
+      if (registrosSesion.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="12">Sin registros en la vista actual.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = registrosSesion.map((c, idx) => `
+        <tr>
+          <td>
+            <button class="btn-warning btn-sm" onclick="editarCliente(${idx})">Editar</button>
+            <button class="btn-danger btn-sm" onclick="eliminarCliente('${c.CUSTNO}')">Eliminar</button>
+          </td>
+          ${CAMPOS.map(k => `<td>${c[k]}</td>`).join('')}
+        </tr>
+      `).join('');
+    }
+
+    function obtenerDatosFormulario() {
+      return {
+        CUSTNO: document.getElementById('f-custno').value,
+        RECSTS: document.getElementById('f-recsts').value,
+        CUSNME: document.getElementById('f-cusnme').value,
+        ADRLN1: document.getElementById('f-adrln1').value,
+        ADRLN2: document.getElementById('f-adrln2').value,
+        ADRLN3: document.getElementById('f-adrln3').value,
+        PSTCDE: document.getElementById('f-pstcde').value,
+        STRDTE: document.getElementById('f-strdte').value,
+        PHONEN: document.getElementById('f-phonen').value,
+        REPCDE: document.getElementById('f-repcde').value,
+        USERID: document.getElementById('f-userid').value
+      };
+    }
+
+    function cargarEnFormulario(c) {
+      document.getElementById('f-custno').value = c.CUSTNO;
+      document.getElementById('f-custno').disabled = true;
+      document.getElementById('f-recsts').value = c.RECSTS || 'AC';
+      document.getElementById('f-cusnme').value = c.CUSNME || '';
+      document.getElementById('f-adrln1').value = c.ADRLN1 || '';
+      document.getElementById('f-adrln2').value = c.ADRLN2 || '';
+      document.getElementById('f-adrln3').value = c.ADRLN3 || '';
+      document.getElementById('f-pstcde').value = c.PSTCDE || '';
+      if (c.STRDTE) document.getElementById('f-strdte').value = c.STRDTE.slice(0, 10);
+      document.getElementById('f-phonen').value = c.PHONEN || '';
+      document.getElementById('f-repcde').value = c.REPCDE || 1;
+      document.getElementById('f-userid').value = c.USERID || 'JOSEGARCI';
+
+      document.getElementById('titulo-form').textContent = `Editando Cliente #${c.CUSTNO} (Modo: Upd)`;
+      document.getElementById('btn-guardar').style.display = 'none';
+      document.getElementById('btn-actualizar').style.display = 'inline-block';
+    }
+
+    async function consultarCliente() {
+      const custno = document.getElementById('buscar-custno').value;
+      if (!custno) return alert('Ingresa un numero de cliente (CUSTNO)');
+
+      const res = await fetch(`${API}?custno=${encodeURIComponent(custno)}`);
+      const json = await res.json();
+      mostrarJson(json);
+
+      if (!res.ok) return alert('Error: ' + (json.error || 'No se pudo consultar'));
+
+      if (Array.isArray(json.Columns)) {
+        const cli = columnsAObjeto(json.Columns);
+        cargarEnFormulario(cli);
+        actualizarTablaSesion(cli);
+      }
+    }
+
+    async function guardarCliente() {
+      const payload = obtenerDatosFormulario();
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      mostrarJson(json);
+
+      if (!res.ok) return alert('Error: ' + (json.error || 'Fallo al agregar'));
+      alert('Cliente agregado mediante CUSMSTDRV (Action: Add)');
+      actualizarTablaSesion(payload);
+      limpiarFormulario();
+    }
+
+    async function actualizarCliente() {
+      const payload = obtenerDatosFormulario();
+      const res = await fetch(API, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      mostrarJson(json);
+
+      if (!res.ok) return alert('Error: ' + (json.error || 'Fallo al actualizar'));
+      alert('Cliente actualizado mediante CUSMSTDRV (Action: Upd)');
+      actualizarTablaSesion(payload);
+      limpiarFormulario();
+    }
+
+    async function eliminarCliente(custno) {
+      if (!confirm(`Seguro que deseas eliminar el cliente #${custno} via CUSMSTDRV (Action: Dlt)?`)) return;
+      const res = await fetch(`${API}?custno=${encodeURIComponent(custno)}`, { method: 'DELETE' });
+      const json = await res.json();
+      mostrarJson(json);
+
+      if (!res.ok) return alert('Error: ' + (json.error || 'Fallo al eliminar'));
+      alert('Cliente eliminado mediante CUSMSTDRV (Action: Dlt)');
+      actualizarTablaSesion({ CUSTNO: custno }, true);
+    }
+
+    function editarCliente(idx) {
+      cargarEnFormulario(registrosSesion[idx]);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function limpiarFormulario() {
+      document.getElementById('f-custno').value = '';
+      document.getElementById('f-custno').disabled = false;
+      document.getElementById('f-recsts').value = 'AC';
+      document.getElementById('f-cusnme').value = '';
+      document.getElementById('f-adrln1').value = '';
+      document.getElementById('f-adrln2').value = '';
+      document.getElementById('f-adrln3').value = '';
+      document.getElementById('f-pstcde').value = '';
+      document.getElementById('f-strdte').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('f-phonen').value = '';
+      document.getElementById('f-repcde').value = 1;
+      document.getElementById('f-userid').value = 'JOSEGARCI';
+
+      document.getElementById('titulo-form').textContent = 'Gestion de Clientes via Wrapping (JOSEGARCI1/CUSMSTDRV - Modo: Nuevo)';
+      document.getElementById('btn-guardar').style.display = 'inline-block';
+      document.getElementById('btn-actualizar').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
